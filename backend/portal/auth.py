@@ -54,10 +54,16 @@ def current(token: str | None) -> dict[str, Any] | None:
     return _SESSIONS.get(token)
 
 
-def require(token: str | None, write: bool = False) -> dict[str, Any]:
+def require(
+    token: str | None,
+    write: bool = False,
+    roles: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
     user = current(token)
     if not user:
         raise PermissionError("未登录")
     if write and user.get("role") == "viewer":
         raise PermissionError("只读账号禁止写入")
+    if roles is not None and user.get("role") not in roles:
+        raise PermissionError("当前账号无权执行该质检动作")
     return user

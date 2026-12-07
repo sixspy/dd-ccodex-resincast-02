@@ -85,7 +85,8 @@ def test_claim_and_pour_flow(client: TestClient):
 
 
 def test_release_blocked_pending_sample(client: TestClient):
-    h = _login(client)
+    # 甲：质检乙组访问硬度闸，样未回仍 400 打回；冷铸甲班无权代盖（见 rc_f02）。
+    h = _login(client, "qa02", "qa-demo")
     r = client.post("/api/qa/release/2", headers=h)
     assert r.status_code == 400
     assert "硬度" in r.json()["error"]

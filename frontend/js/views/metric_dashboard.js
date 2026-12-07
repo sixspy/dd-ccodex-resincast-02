@@ -15,6 +15,7 @@ const MetricDashboard = {
       </div>
       <div class="rc-card">
         <p>固化房占用：{{ busyBays }} 间 · 低余量料桶：{{ lowPails }} 桶</p>
+        <p class="rc-hint">「合格待出」只计质检签字齐套的回样；回样空着时合格数不上涨。</p>
       </div>
     </section>
   `,

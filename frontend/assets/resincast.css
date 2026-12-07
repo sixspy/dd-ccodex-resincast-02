@@ -150,3 +150,10 @@
   border: 1px solid #ffb74d;
   border-radius: 14px;
 }
+.rc-hint {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.85rem;
+  color: #d4b483;
+  border-left: 3px solid rgba(255, 183, 77, 0.5);
+  padding-left: 0.6rem;
+}

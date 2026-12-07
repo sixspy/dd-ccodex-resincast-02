@@ -7,8 +7,38 @@ from typing import Any
 from backend.casting import jobs as job_svc
 
 
+def qualified_release_jobs(conn: sqlite3.Connection) -> list[int]:
+    """真正合格的放行件：状态为合格待出，且存在质检签字合格的硬度回样。
+
+    样袋未回 / 未签字 / 不合格的，一律不得计入合格待出——即便有人把状态或
+    戳记越过门禁写脏，报表也只认签字齐套的那部分。
+    """
+    rows = conn.execute(
+        """
+        SELECT j.id
+        FROM casting_jobs j
+        WHERE j.status = '合格待出'
+          AND EXISTS (
+            SELECT 1 FROM hardness_samples s
+            WHERE s.job_id = j.id
+              AND s.result = '合格'
+              AND TRIM(s.resulted_at) <> ''
+          )
+        """
+    ).fetchall()
+    return [int(r[0]) for r in rows]
+
+
 def daily_summary(conn: sqlite3.Connection) -> dict[str, Any]:
     buckets = job_svc.metrics_buckets(conn)
+    # 合格待出只认签字齐套的；未回样不入账。
+    buckets["release_ready"] = len(qualified_release_jobs(conn))
+    buckets["total_active"] = sum(
+        buckets[k] for k in ("pouring", "curing", "demold_pending", "release_ready")
+    )
+    pending_hardness = conn.execute(
+        "SELECT COUNT(*) FROM hardness_samples WHERE result = '待检'"
+    ).fetchone()[0]
     trials = conn.execute(
         "SELECT COUNT(*) FROM casting_jobs WHERE is_trial = 1"
     ).fetchone()[0]
@@ -17,6 +47,7 @@ def daily_summary(conn: sqlite3.Connection) -> dict[str, Any]:
     ).fetchone()[0]
     return {
         "buckets": buckets,
+        "pending_hardness_samples": int(pending_hardness),
         "trial_jobs": int(trials),
         "scrap_or_shadow": int(scrap),
     }

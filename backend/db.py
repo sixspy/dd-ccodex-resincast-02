@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS hardness_samples (
 
 CREATE TABLE IF NOT EXISTS release_stamps (
   id INTEGER PRIMARY KEY,
-  job_id INTEGER NOT NULL REFERENCES casting_jobs(id),
+  job_id INTEGER NOT NULL UNIQUE REFERENCES casting_jobs(id),
   vacuum_stamp INTEGER NOT NULL DEFAULT 0,
   hardness_stamp INTEGER NOT NULL DEFAULT 0,
   stamped_at TEXT DEFAULT '',
@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS job_timeline (
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON casting_jobs(status);
 CREATE INDEX IF NOT EXISTS idx_claims_active ON mold_claims(mold_id, active);
 CREATE INDEX IF NOT EXISTS idx_bays_status ON cure_bays(status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_stamps_job ON release_stamps(job_id);
 """
 
 

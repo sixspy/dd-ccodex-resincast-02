@@ -3,7 +3,7 @@
 | 模块文件 | 规则摘要 |
 | --- | --- |
 | `vacuum_gate_pour` | 真空未达线禁开浇注 |
-| `hardness_before_release` | 硬度样未回禁盖脱模合格 |
+| `hardness_before_release` | 硬度样未回禁盖脱模合格（已落地：甲写法同一事务） |
 | `clamp_before_weight` | 模具未合模到位禁记浇注重量 |
 | `archive_lock_ratio` | 浇注归档后禁改配比点 |
 | `empty_scale_no_estimate` | 称重空读禁用估算树脂顶替 |

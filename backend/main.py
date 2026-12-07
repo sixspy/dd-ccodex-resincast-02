@@ -64,9 +64,14 @@ def _token(authorization: str | None = None, x_token: str | None = None) -> str 
     return None
 
 
-def _user(authorization: str | None = None, x_token: str | None = None, write: bool = False):
+def _user(
+    authorization: str | None = None,
+    x_token: str | None = None,
+    write: bool = False,
+    roles: tuple[str, ...] | None = None,
+):
     try:
-        return auth.require(_token(authorization, x_token), write=write)
+        return auth.require(_token(authorization, x_token), write=write, roles=roles)
     except PermissionError as e:
         raise HTTPException(401, str(e)) from e
 
@@ -124,6 +129,11 @@ def api_metrics_summary(
 ):
     _user(authorization, x_token)
     buckets = job_svc.metrics_buckets(conn())
+    # 合格待出只认质检签字齐套的回样；回样空着时合格数不上涨。
+    buckets["release_ready"] = len(reports_svc.qualified_release_jobs(conn()))
+    buckets["total_active"] = sum(
+        buckets[k] for k in ("pouring", "curing", "demold_pending", "release_ready")
+    )
     bays = bay_svc.list_bays(conn())
     busy_bays = sum(1 for b in bays if b["status"] != "空闲")
     pails = pail_svc.list_pails(conn())
@@ -333,13 +343,16 @@ class SampleResultBody(BaseModel):
     passed: bool
 
 
+QA_ROLES = ("qa",)
+
+
 @app.post("/api/qa/samples/result")
 def api_qa_sample_result(
     body: SampleResultBody,
     authorization: str | None = Header(None),
     x_token: str | None = Header(None),
 ):
-    user = _user(authorization, x_token, write=True)
+    user = _user(authorization, x_token, write=True, roles=QA_ROLES)
     item = qa_svc.record_result(
         conn(),
         sample_id=body.sample_id,
@@ -356,7 +369,7 @@ def api_qa_release(
     authorization: str | None = Header(None),
     x_token: str | None = Header(None),
 ):
-    user = _user(authorization, x_token, write=True)
+    user = _user(authorization, x_token, write=True, roles=QA_ROLES)
     job = qa_svc.try_mark_release(conn(), job_id, user["username"])
     return {"ok": True, "job": job}
 
